@@ -13,6 +13,9 @@
 [![Zero dependencies](https://img.shields.io/badge/deps-0-ff4fd8?style=for-the-badge)](#what-its-good-at)
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-9d6bff?style=for-the-badge)](LICENSE)
 
+**Repository:** https://github.com/omendi-atlan/integrity-check  
+**Project brief:** https://roadmap.sh/projects/file-integrity-checker
+
 </div>
 
 ## ✦ What it does
@@ -25,6 +28,16 @@ reports what was **modified**, **added**, or **deleted**.
 init   ──▶  SHA-256 scan  ──▶  HMAC-sign  ──▶  baseline (0600)
 check  ──▶  verify HMAC   ──▶  rescan     ──▶  modified / added / deleted
 ```
+
+## ✦ The baseline vault
+
+<div align="center">
+  <img src="docs/assets/integrity-check-vault.jpg" alt="Baseline vault: SHA-256 file hashes signed with HMAC-SHA256 and stored with mode 0600" width="82%">
+</div>
+
+`init` records each file as a SHA-256 entry, signs the JSON payload with
+HMAC-SHA256, and writes it atomically with owner-only `0600` permissions. `check`
+authenticates the signature before comparing any file.
 
 ## ✦ What it's good at
 
@@ -82,10 +95,10 @@ Read the [security notes](docs/security.md) and [threat model](docs/threat-model
 
 ## ✦ Docs & tests
 
-[Architecture](docs/architecture.md) · [Security notes](docs/security.md) · [Threat model](docs/threat-model.md) · [roadmap.sh brief](https://roadmap.sh/projects/file-integrity-checker)
+[Architecture](docs/architecture.md) · [Security notes](docs/security.md) · [Threat model](docs/threat-model.md) · [roadmap.sh project](https://roadmap.sh/projects/file-integrity-checker)
 
 ```bash
 python -m unittest discover -s tests -v   # or: make test
 ```
 
-<div align="center"><sub>Apache-2.0 · Python standard library only · ✦ ·</sub></div>
+<div align="center"><sub>Apache-2.0 · Python standard library only · public repository · ✦ ·</sub></div>
