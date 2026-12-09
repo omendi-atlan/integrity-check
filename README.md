@@ -1,5 +1,7 @@
 # integrity-check
 
+**Project URL:** https://github.com/omendi-atlan/integrity-check
+
 **Cryptographic log & file integrity monitoring CLI. SHA-256 baselines with HMAC-protected store.**
 
 <p align="center">
