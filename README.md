@@ -14,9 +14,13 @@
 
 > **Warning:** The images below are **illustrative only** and do **not** prove that the tool implements append-only logging, chain-of-custody proofs, remote sync, or any of the specific sample counts or file-status indicators printed in them. Treat them as conceptual demonstrations.
 
+### Illustrative Project Visual / Demo
+
+![Integrity Check Demo](docs/assets/integrity-check-demo.jpg)
+
 ### Project Demo / Archival Vault
 
-![Archival Vault Demo](docs/assets/integrity-check-demo.jpg)
+The archival vault image above is **artwork only**. It is illustrative and does not demonstrate that the tool implements append-only logging, chain-of-custody, remote sync, or the specific sample counts and status values printed in the image.
 
 ## Features
 
@@ -56,7 +60,7 @@ Exit codes: `0` clean/success, `1` differences found, `2` invalid arguments, mis
 
 ## Security
 
-HMAC only protects the baseline while the secret remains independently protected. An attacker controlling both can forge a baseline. See [Security Notes](docs/security.md) and [Threat Model](docs/threat-model.md).
+HMAC only protects the baseline while the secret remains independently protected. An attacker controlling both can forge a baseline. See [Security Notes](https://github.com/omendi-atlan/integrity-check/blob/main/docs/security.md) and [Threat Model](https://github.com/omendi-atlan/integrity-check/blob/main/docs/threat-model.md).
 
 ## Tests
 
@@ -66,4 +70,4 @@ python -m unittest discover -s tests -v
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/omendi-atlan/integrity-check/blob/main/LICENSE).
