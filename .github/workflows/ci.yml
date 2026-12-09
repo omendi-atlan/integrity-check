@@ -1,59 +1,23 @@
 name: CI
-
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, feature/python-migration]
   pull_request:
     branches: [main, master]
-
+permissions:
+  contents: read
 jobs:
   test:
+    name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10','3.11','3.12','3.13']
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - uses: actions/setup-python@v5
         with:
-          go-version: '1.22'
-
-      - name: Download modules
-        run: go mod download
-
-      - name: Vet
-        run: go vet ./...
-
-      - name: Test
-        run: go test -race -count=1 ./...
-
-      - name: Build
-        run: go build -o integrity-check ./cmd/integrity-check
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.22'
-
-      - name: Build multi-arch
-        run: |
-          mkdir -p dist
-          GOOS=linux   GOARCH=amd64 go build -ldflags="-s -w" -o dist/integrity-check-linux-amd64   ./cmd/integrity-check
-          GOOS=linux   GOARCH=arm64 go build -ldflags="-s -w" -o dist/integrity-check-linux-arm64   ./cmd/integrity-check
-          GOOS=darwin  GOARCH=amd64 go build -ldflags="-s -w" -o dist/integrity-check-darwin-amd64  ./cmd/integrity-check
-          GOOS=darwin  GOARCH=arm64 go build -ldflags="-s -w" -o dist/integrity-check-darwin-arm64  ./cmd/integrity-check
-          GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/integrity-check-windows-amd64.exe ./cmd/integrity-check
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: binaries
-          path: dist/
+          python-version: ${{ matrix.python-version }}
+      - run: python -m compileall -q .
+      - run: python -m unittest discover -s tests -v

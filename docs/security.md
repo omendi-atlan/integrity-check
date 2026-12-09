@@ -1,44 +1,24 @@
 # Security Notes
 
-## Baseline Protection
+The baseline is JSON authenticated with HMAC-SHA256. The signature covers a canonical serialization without the signature field and is checked with constant-time comparison. Invalid JSON, format or signatures fail with exit code 2.
 
-The baseline JSON is protected by an HMAC-SHA256. The HMAC is computed over the canonical JSON representation with the `hmac` field cleared, then stored inside the file. On every `Load` the HMAC is recomputed and compared in constant time (`hmac.Equal`).
+## Secret management
 
-If verification fails the tool aborts with exit code 2 and a clear error message. It never proceeds with a potentially forged baseline.
-
-## Key Management
-
-- Default key is intentionally weak and only suitable for demos / local testing.
-- Production deployments **must** set:
-
-  ```bash
-  export INTEGRITY_CHECK_HMAC_KEY="<high-entropy-secret>"
-  ```
-
-- Prefer sourcing the key from a secrets manager or a root-owned file with mode 0400 rather than a long-lived environment variable in a process table.
-
-## File Permissions
-
-- Baseline is always written with mode `0600`.
-- The tool does not change ownership; run it under the least-privileged account that still has read access to the monitored paths.
-
-## Recommended Deployment Pattern
+Set `INTEGRITY_CHECK_HMAC_KEY` to at least 32 bytes. No default key exists.
 
 ```bash
-# One-time setup
-sudo mkdir -p /var/lib/integrity-check
-sudo chown monitoring:monitoring /var/lib/integrity-check
-sudo chmod 700 /var/lib/integrity-check
-
-export INTEGRITY_CHECK_HMAC_KEY="$(cat /etc/integrity-check/hmac.key)"
-
-integrity-check init -baseline /var/lib/integrity-check/baseline.json /var/log
+python -c 'import secrets; print(secrets.token_hex(32))'
 ```
 
-## Continuous Monitoring (future)
+Persist the secret in a secrets manager or a file readable only by the service account. Do not commit it, store it beside the baseline, or regenerate it between commands.
 
-A systemd timer or cron job that runs `integrity-check check` and alerts on non-zero exit is sufficient for many environments. Phase 2 will add an optional inotify-based watcher.
+## Storage and scanning
 
-## Reporting Issues
+- Baselines are written through a temporary file and atomic replacement.
+- Files use owner-only `0600` permissions where supported.
+- Data is flushed and synced; parent-directory sync is attempted where available.
+- SHA-256 is streamed in bounded chunks.
+- File identity and metadata are checked before and after hashing.
+- Symlinks and non-regular files are not followed.
 
-Security issues should be reported privately. Do not open public GitHub issues for vulnerabilities until coordinated disclosure is complete.
+HMAC cannot protect against an attacker who controls both baseline and secret. For higher assurance, keep the secret externally controlled and export baseline copies to an independently administered location.
