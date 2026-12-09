@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/example/integrity-check/internal/store"
+	"github.com/omendi-atlan/integrity-check/internal/store"
 )
 
 // Diff describes differences between baseline and current state.
