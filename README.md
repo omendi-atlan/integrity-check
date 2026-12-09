@@ -1,5 +1,7 @@
 <div align="center">
-  <img src="docs/assets/integrity-check-banner.jpg" alt="integrity-check — SHA-256 baselines with an HMAC-signed store" width="100%">
+  <a href="docs/assets/integrity-check-banner.jpg">
+    <img src="docs/assets/integrity-check-banner.jpg" alt="integrity-check — SHA-256 baselines with an HMAC-signed store" width="100%">
+  </a>
 </div>
 
 <div align="center">
@@ -32,7 +34,9 @@ check  ──▶  verify HMAC   ──▶  rescan     ──▶  modified / adde
 ## ✦ The baseline vault
 
 <div align="center">
-  <img src="docs/assets/integrity-check-vault.jpg" alt="Baseline vault: SHA-256 file hashes signed with HMAC-SHA256 and stored with mode 0600" width="82%">
+  <a href="docs/assets/integrity-check-vault.jpg">
+    <img src="docs/assets/integrity-check-vault.jpg" alt="Baseline vault: SHA-256 file hashes signed with HMAC-SHA256 and stored with mode 0600" width="100%">
+  </a>
 </div>
 
 `init` records each file as a SHA-256 entry, signs the JSON payload with
