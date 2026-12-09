@@ -1,6 +1,6 @@
-# Binaries
-integrity-check
-integrity-check.exe
+# Built binaries (repo root only — do not match cmd/integrity-check/)
+/integrity-check
+/integrity-check.exe
 dist/
 
 # Baseline files (never commit real baselines)
