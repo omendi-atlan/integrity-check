@@ -1,99 +1,52 @@
 # integrity-check
 
-**Project URL:** https://github.com/omendi-atlan/integrity-check
-**roadmap.sh Project Page:** https://roadmap.sh/projects/file-integrity-checker
+**Python CLI for detecting log and file tampering with SHA-256 baselines and HMAC-authenticated JSON storage.**
 
-**Cryptographic log & file integrity monitoring CLI. SHA-256 baselines with HMAC-protected store.**
+[![CI](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml/badge.svg)](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml)
 
-<p align="center">
-  <img src="docs/assets/banner.jpg" alt="integrity-check banner" width="100%">
-</p>
+- **Repository:** https://github.com/omendi-atlan/integrity-check
+- **roadmap.sh:** https://roadmap.sh/projects/file-integrity-checker
+- **Python:** 3.10+ · Standard library only
 
-Single static binary. No dependencies. No network calls. Built for logs, configs, and release artifacts.
+## Features
+- Scan one file or a directory tree recursively.
+- Stream SHA-256 hashing with bounded memory.
+- Detect modified, added, deleted and unchanged files.
+- Authenticate baseline JSON with HMAC-SHA256.
+- Fail closed when the secret is missing or the baseline is invalid.
+- Atomic baseline writes and owner-only `0600` permissions.
+- Detect common file changes during hashing; do not follow symlinks.
+- Glob exclusions, JSON output and predictable exit codes.
 
-## What it does
-
-Establishes a trusted SHA-256 baseline of files or directories and detects unauthorized changes.
-
-- `init <path>` — create and store baseline
-- `check <path>` — recompute and report Unmodified / Modified / Added / Deleted
-- `update <path>` — re-hash and replace entries after intentional change
-
-Baseline store is HMAC-SHA256 protected and written with `0600` permissions.
-
-## What it's good at
-
-- Streaming SHA-256 for large log files
-- Recursive directory monitoring with exclude globs
-- Detecting content changes, added files, deleted files
-- Tamper-evident baseline (HMAC validation on load)
-- Script-friendly exit codes: `0` clean, `1` changes, `2` error
-- Machine-parseable JSON output for CI/CD and SIEM
-
-## What it is for
-
-A lightweight, auditable alternative to AIDE / OSSEC / Wazuh for teams that want file integrity without a heavy agent.
-
-Use it for `/var/log`, `/etc`, build artifacts, container image layers, and GitOps deploy manifests.
-
-<p align="center">
-  <img src="docs/assets/baseline-vault.jpg" alt="HMAC-protected baseline store" width="100%">
-</p>
-
-## Quick Start
-
-```bash
-go install github.com/omendi-atlan/integrity-check/cmd/integrity-check@latest
-
-export INTEGRITY_CHECK_HMAC_KEY="$(openssl rand -hex 32)"
-
-integrity-check init /var/log
-integrity-check check /var/log
-
-integrity-check check -json /var/log
-```
-
-From source:
-
+## Quick start
 ```bash
 git clone https://github.com/omendi-atlan/integrity-check.git
 cd integrity-check
-make build
+export INTEGRITY_CHECK_HMAC_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+python integrity_check.py init ./logs
+python integrity_check.py check ./logs
+python integrity_check.py check ./logs/app.log
+python integrity_check.py update ./logs
 ```
+Keep the same secret between commands and persist it securely outside the monitored directory.
 
-## CLI Reference
+## Commands
+- `init PATH`: create or re-initialize a baseline.
+- `check PATH`: compare a file or directory with the baseline.
+- `update PATH`: accept current files in the requested scope.
+- `--baseline PATH`: baseline location (default `.integrity-check-baseline.json`).
+- `--exclude GLOB`: repeatable glob exclusion.
+- `--json`: JSON output for `check`.
 
-```
-integrity-check <command> [options] <path>
-
-Commands:
-  init     Create a new baseline
-  check    Compare against baseline
-  update   Update baseline entries
-  version  Print version
-
-Options:
-  -baseline <file>  Baseline path (default: .integrity-check-baseline.json)
-  -exclude <glob>   Exclude pattern (repeatable)
-  -json             Machine-parseable output
-```
-
-Exit codes: `0` unmodified, `1` changes detected, `2` error (I/O, bad args, HMAC failure).
+Exit codes: `0` clean/success, `1` differences found, `2` invalid arguments, missing key, I/O or baseline error.
 
 ## Security
+HMAC only protects the baseline while the secret remains independently protected. An attacker controlling both can forge a baseline. See [Security Notes](docs/security.md) and [Threat Model](docs/threat-model.md).
 
-- Baseline protected by HMAC-SHA256. Any modification invalidates the store.
-- Set a strong key: `export INTEGRITY_CHECK_HMAC_KEY="$(openssl rand -hex 32)"`
-- Store baseline in a protected path: `/var/lib/integrity-check/baseline.json`
-- No elevated privileges required beyond read access to monitored files.
-
-See [docs/threat-model.md](docs/threat-model.md) and [docs/security.md](docs/security.md) for details.
-
-## Building
-
+## Tests
 ```bash
-make build
-make test
+python -m unittest discover -s tests -v
 ```
 
-License: Apache-2.0
+## License
+Apache-2.0. See [LICENSE](LICENSE).
