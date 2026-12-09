@@ -1,6 +1,7 @@
 # integrity-check
 
 **Project URL:** https://github.com/omendi-atlan/integrity-check
+**roadmap.sh Project Page:** https://roadmap.sh/projects/file-integrity-checker
 
 **Cryptographic log & file integrity monitoring CLI. SHA-256 baselines with HMAC-protected store.**
 
