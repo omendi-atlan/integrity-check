@@ -1,19 +1,16 @@
-# Built binaries (repo root only — do not match cmd/integrity-check/)
-/integrity-check
-/integrity-check.exe
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
 dist/
-
-# Baseline files (never commit real baselines)
+.venv/
+venv/
 .integrity-check-baseline.json
 *.baseline.json
-
-# Go
-*.test
-*.out
-coverage.out
-vendor/
-
-# IDE / OS
+.*.tmp
 .idea/
 .vscode/
 *.swp
