@@ -1,73 +1,91 @@
+<div align="center">
+  <img src="docs/assets/integrity-check-banner.jpg" alt="integrity-check — SHA-256 baselines with an HMAC-signed store" width="100%">
+</div>
+
+<div align="center">
+
 # integrity-check
 
-![Integrity Check Banner](docs/assets/integrity-check-banner.jpg)
+**Know when a file changes. Prove the baseline wasn't touched.**
 
-> **Python CLI for detecting log and file tampering with SHA-256 baselines and HMAC-authenticated JSON storage.**
+[![CI](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-00e5ff?style=for-the-badge&logo=python&logoColor=0b0220)](https://www.python.org/)
+[![Zero dependencies](https://img.shields.io/badge/deps-0-ff4fd8?style=for-the-badge)](#what-its-good-at)
+[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-9d6bff?style=for-the-badge)](LICENSE)
 
-[![CI](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml/badge.svg)](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml)
+</div>
 
-- **Repository:** https://github.com/omendi-atlan/integrity-check
-- **roadmap.sh:** https://roadmap.sh/projects/file-integrity-checker
-- **Python:** 3.10+ · Standard library only
+## ✦ What it does
 
-## Illustrative Visuals
+`integrity-check` records SHA-256 hashes for a file or directory tree, signs that
+record with HMAC-SHA256, and compares the filesystem against it later. One command
+reports what was **modified**, **added**, or **deleted**.
 
-> **Warning:** The images below are **illustrative only** and do **not** prove that the tool implements append-only logging, chain-of-custody proofs, remote sync, or any of the specific sample counts or file-status indicators printed in them. Treat them as conceptual demonstrations.
+```text
+init   ──▶  SHA-256 scan  ──▶  HMAC-sign  ──▶  baseline (0600)
+check  ──▶  verify HMAC   ──▶  rescan     ──▶  modified / added / deleted
+```
 
-### Illustrative Project Visual / Demo
+## ✦ What it's good at
 
-![Integrity Check Demo](docs/assets/integrity-check-demo.jpg)
+- **Content-accurate detection** — compares hashes, so timestamp-only changes don't count.
+- **Tamper-evident baselines** — an edited or forged baseline fails closed with exit code `2`.
+- **Big trees, small footprint** — streams 1 MiB chunks, ships as one Python file, needs no packages.
+- **Safe I/O** — atomic baseline writes, owner-only `0600` permissions, no symlink following, and files that change mid-hash are rejected.
+- **Script-friendly** — `--json` output and predictable exit codes for cron, CI, and shell pipelines.
 
-### Project Demo / Archival Vault
+## ✦ What it's for
 
-The archival vault image above is **artwork only**. It is illustrative and does not demonstrate that the tool implements append-only logging, chain-of-custody, remote sync, or the specific sample counts and status values printed in the image.
+- Catching silent edits to logs, configs, or deployment artifacts.
+- Confirming a restore, migration, or deploy left files exactly as expected.
+- Adding a lightweight tripwire to scheduled jobs and existing scripts.
 
-## Features
+> It detects tampering; it does not prevent it. Access control and a separately stored key are still on you.
 
-- Scan one file or a directory tree recursively.
-- Stream SHA-256 hashing with bounded memory.
-- Detect modified, added, deleted and unchanged files.
-- Authenticate baseline JSON with HMAC-SHA256.
-- Fail closed when the secret is missing or the baseline is invalid.
-- Atomic baseline writes and owner-only `0600` permissions.
-- Detect common file changes during hashing; do not follow symlinks.
-- Glob exclusions, JSON output and predictable exit codes.
-
-## Quick start
+## ✦ Quick start
 
 ```bash
 git clone https://github.com/omendi-atlan/integrity-check.git
 cd integrity-check
+
+# Generate a key and keep it outside the monitored tree
 export INTEGRITY_CHECK_HMAC_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+
 python integrity_check.py init ./logs
 python integrity_check.py check ./logs
 python integrity_check.py check ./logs/app.log
 python integrity_check.py update ./logs
 ```
 
-Keep the same secret between commands and persist it securely outside the monitored directory.
+Use the same key for every command and store it in a secrets manager — not next to
+the baseline.
 
-## Commands
+## ✦ Commands
 
-- `init PATH`: create or re-initialize a baseline.
-- `check PATH`: compare a file or directory with the baseline.
-- `update PATH`: accept current files in the requested scope.
-- `--baseline PATH`: baseline location (default `.integrity-check-baseline.json`).
-- `--exclude GLOB`: repeatable glob exclusion.
-- `--json`: JSON output for `check`.
+| Command | Action |
+|---|---|
+| `init PATH` | Create or replace the baseline for a file or directory |
+| `check PATH` | Compare a path against the baseline |
+| `update PATH` | Accept the current state of a path |
 
-Exit codes: `0` clean/success, `1` differences found, `2` invalid arguments, missing key, I/O or baseline error.
+`--baseline PATH` sets the store location (default `.integrity-check-baseline.json`),
+`--exclude GLOB` skips paths (repeatable), and `--json` gives `check` machine-readable
+output.
 
-## Security
+**Exit codes:** `0` clean or success · `1` differences found · `2` bad arguments, key, I/O, or baseline.
 
-HMAC only protects the baseline while the secret remains independently protected. An attacker controlling both can forge a baseline. See [Security Notes](https://github.com/omendi-atlan/integrity-check/blob/main/docs/security.md) and [Threat Model](https://github.com/omendi-atlan/integrity-check/blob/main/docs/threat-model.md).
+## ✦ Security
 
-## Tests
+The HMAC key is the trust anchor. It must be at least 32 bytes and kept separate from
+the baseline; anyone holding both the key and the baseline can forge a valid one.
+Read the [security notes](docs/security.md) and [threat model](docs/threat-model.md).
+
+## ✦ Docs & tests
+
+[Architecture](docs/architecture.md) · [Security notes](docs/security.md) · [Threat model](docs/threat-model.md) · [roadmap.sh brief](https://roadmap.sh/projects/file-integrity-checker)
 
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -v   # or: make test
 ```
 
-## License
-
-Apache-2.0. See [LICENSE](https://github.com/omendi-atlan/integrity-check/blob/main/LICENSE).
+<div align="center"><sub>Apache-2.0 · Python standard library only · ✦ ·</sub></div>
