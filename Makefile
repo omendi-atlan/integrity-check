@@ -1,29 +1,12 @@
-.PHONY: build test install clean release
-
-BINARY := integrity-check
-CMD    := ./cmd/integrity-check
-
-build:
-	go build -ldflags="-s -w" -o $(BINARY) $(CMD)
-
+.PHONY: test check install clean
+PYTHON ?= python3
+install:
+	$(PYTHON) -m pip install .
 test:
-	go test ./...
-
-test-verbose:
-	go test -v ./...
-
-install: build
-	install -m 755 $(BINARY) /usr/local/bin/$(BINARY)
-
+	$(PYTHON) -m unittest discover -s tests -v
+check:
+	$(PYTHON) -m compileall -q integrity_check.py tests
+	$(PYTHON) -m unittest discover -s tests -v
 clean:
-	rm -f $(BINARY)
-	go clean
-
-# Multi-arch release example (requires goreleaser or manual)
-release: clean
-	GOOS=linux   GOARCH=amd64 go build -ldflags="-s -w" -o dist/$(BINARY)-linux-amd64   $(CMD)
-	GOOS=linux   GOARCH=arm64 go build -ldflags="-s -w" -o dist/$(BINARY)-linux-arm64   $(CMD)
-	GOOS=darwin  GOARCH=amd64 go build -ldflags="-s -w" -o dist/$(BINARY)-darwin-amd64  $(CMD)
-	GOOS=darwin  GOARCH=arm64 go build -ldflags="-s -w" -o dist/$(BINARY)-darwin-arm64  $(CMD)
-	GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/$(BINARY)-windows-amd64.exe $(CMD)
-	@echo "Binaries in dist/"
+	find . -type d -name __pycache__ -prune -exec rm -rf {} +
+	find . -type f -name '*.pyc' -delete
