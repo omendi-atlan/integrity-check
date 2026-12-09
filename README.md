@@ -1,72 +1,61 @@
 # integrity-check
 
-**Cryptographic Log & File Integrity Monitoring CLI**
+**Cryptographic log & file integrity monitoring CLI. SHA-256 baselines with HMAC-protected store.**
 
-A focused, auditable, production-grade open-source CLI tool that establishes trusted SHA-256 baselines of log files or directories and detects unauthorized modifications. Designed as a lightweight, scriptable alternative or complement to heavier FIM platforms (AIDE, OSSEC/Wazuh).
+<p align="center">
+  <img src="docs/assets/banner.jpg" alt="integrity-check banner" width="100%">
+</p>
 
-## Features (MVP)
+Single static binary. No dependencies. No network calls. Built for logs, configs, and release artifacts.
 
-- `init <path>` — create and store a SHA-256 baseline
-- `check <path>` — recompute hashes and report Unmodified / Modified
-- `update <path>` — re-hash and replace stored entries
-- Streaming SHA-256 (safe for large log files)
-- Recursive directory support with exclude globs
-- Detection of content changes, added files, and deleted files
-- HMAC-protected baseline store (tamper-evident)
-- Restricted file permissions on the baseline
-- Exit codes suitable for scripting and monitoring
-- Single static binary (Go)
+## What it does
 
-## Installation
+Establishes a trusted SHA-256 baseline of files or directories and detects unauthorized changes.
 
-```bash
-# From source
-git clone https://github.com/omendi-atlan/integrity-check.git
-cd integrity-check
-make build
-sudo make install   # optional
+- `init <path>` — create and store baseline
+- `check <path>` — recompute and report Unmodified / Modified / Added / Deleted
+- `update <path>` — re-hash and replace entries after intentional change
 
-# Or simply
-go install github.com/omendi-atlan/integrity-check/cmd/integrity-check@latest
-```
+Baseline store is HMAC-SHA256 protected and written with `0600` permissions.
+
+## What it's good at
+
+- Streaming SHA-256 for large log files
+- Recursive directory monitoring with exclude globs
+- Detecting content changes, added files, deleted files
+- Tamper-evident baseline (HMAC validation on load)
+- Script-friendly exit codes: `0` clean, `1` changes, `2` error
+- Machine-parseable JSON output for CI/CD and SIEM
+
+## What it is for
+
+A lightweight, auditable alternative to AIDE / OSSEC / Wazuh for teams that want file integrity without a heavy agent.
+
+Use it for `/var/log`, `/etc`, build artifacts, container image layers, and GitOps deploy manifests.
+
+<p align="center">
+  <img src="docs/assets/baseline-vault.jpg" alt="HMAC-protected baseline store" width="100%">
+</p>
 
 ## Quick Start
 
 ```bash
-# Create baseline for a directory
-./integrity-check init /var/log
+go install github.com/omendi-atlan/integrity-check/cmd/integrity-check@latest
 
-# Check a single file
-./integrity-check check /var/log/syslog
+export INTEGRITY_CHECK_HMAC_KEY="$(openssl rand -hex 32)"
 
-# Check whole tree
-./integrity-check check /var/log
+integrity-check init /var/log
+integrity-check check /var/log
 
-# After intentional change, update the baseline
-./integrity-check update /var/log/syslog
-
-# Machine-parseable output
-./integrity-check check -json /var/log
+integrity-check check -json /var/log
 ```
 
-### Example Output
+From source:
 
-Clean state:
-```
-Status: Unmodified
-Path:   /var/log
-Files:  42 checked, all match baseline
-```
-
-Tampering detected:
-```
-Status: Modified (Hash mismatch)
-Path:   /var/log
-
-Modified (1):
-  - syslog
-
-Summary: 41 unmodified, 1 modified, 0 added, 0 deleted
+```bash
+git clone https://github.com/omendi-atlan/integrity-check.git
+cd integrity-check
+make build
 ```
 
 ## CLI Reference
@@ -75,58 +64,33 @@ Summary: 41 unmodified, 1 modified, 0 added, 0 deleted
 integrity-check <command> [options] <path>
 
 Commands:
-  init   <path>   Create a new baseline
-  check  <path>   Compare against baseline
-  update <path>   Update baseline entries for path
-  version         Print version
+  init     Create a new baseline
+  check    Compare against baseline
+  update   Update baseline entries
+  version  Print version
 
 Options:
-  -baseline <file>   Baseline store path (default: .integrity-check-baseline.json)
-  -exclude  <glob>   Exclude pattern (repeatable)
-  -json              Machine-parseable output (check only)
+  -baseline <file>  Baseline path (default: .integrity-check-baseline.json)
+  -exclude <glob>   Exclude pattern (repeatable)
+  -json             Machine-parseable output
 ```
 
-### Exit Codes
-
-| Code | Meaning                          |
-|------|----------------------------------|
-| 0    | Success / Unmodified             |
-| 1    | Changes detected                 |
-| 2    | Error (I/O, bad args, HMAC fail) |
+Exit codes: `0` unmodified, `1` changes detected, `2` error (I/O, bad args, HMAC failure).
 
 ## Security
 
-- Baseline file is protected by HMAC-SHA256. Any modification to the baseline content invalidates the HMAC and is reported on load.
-- Baseline file is written with mode `0600`.
-- Set a strong secret via environment variable:
+- Baseline protected by HMAC-SHA256. Any modification invalidates the store.
+- Set a strong key: `export INTEGRITY_CHECK_HMAC_KEY="$(openssl rand -hex 32)"`
+- Store baseline in a protected path: `/var/lib/integrity-check/baseline.json`
+- No elevated privileges required beyond read access to monitored files.
 
-  ```bash
-  export INTEGRITY_CHECK_HMAC_KEY="$(openssl rand -hex 32)"
-  ```
+See [docs/threat-model.md](docs/threat-model.md) and [docs/security.md](docs/security.md) for details.
 
-- The tool never requires elevated privileges beyond the ability to read the monitored files and write the baseline.
-- No network features in the core binary.
-
-See [docs/threat-model.md](docs/threat-model.md) and [docs/security.md](docs/security.md) for the full threat model and hardening notes.
-
-## Baseline Location
-
-By default the baseline is stored as `.integrity-check-baseline.json` in the current working directory. Use `-baseline /path/to/store.json` to place it elsewhere (recommended: a protected directory such as `/var/lib/integrity-check/`).
-
-## Building & Testing
+## Building
 
 ```bash
 make build
 make test
 ```
 
-## License
-
-Apache-2.0 (see LICENSE)
-
-## Roadmap
-
-- Phase 1: richer exclude/include, parallel hashing, config file
-- Phase 2: continuous watcher (inotify/polling) + basic alerting
-- Phase 3: signed releases, JSON reports, systemd units
-- Phase 4: optional SIEM/Wazuh integrations
+License: Apache-2.0
