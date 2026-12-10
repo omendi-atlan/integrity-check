@@ -1,71 +1,71 @@
 <div align="center">
   <a href="docs/assets/integrity-check-banner.jpg">
-    <img src="docs/assets/integrity-check-banner.jpg" alt="integrity-check — SHA-256 baselines with an HMAC-signed store" width="100%">
+    <img src="docs/assets/integrity-check-banner.jpg" alt="Integrity Check — Y2K industrial security banner" width="100%">
   </a>
-</div>
-
-<div align="center">
 
 # integrity-check
 
-**Know when a file changes. Prove the baseline wasn't touched.**
+**Know when a file changes. Verify the baseline.**
 
-[![CI](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-00e5ff?style=for-the-badge&logo=python&logoColor=0b0220)](https://www.python.org/)
-[![Zero dependencies](https://img.shields.io/badge/deps-0-ff4fd8?style=for-the-badge)](#what-its-good-at)
-[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-9d6bff?style=for-the-badge)](LICENSE)
+[![CI](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml/badge.svg)](https://github.com/omendi-atlan/integrity-check/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-00e5ff?logo=python&logoColor=white)](https://www.python.org/)
+[![Zero dependencies](https://img.shields.io/badge/Dependencies-0-ff4fd8)](#what-it's-good-at)
+[![Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-9d6bff)](LICENSE)
 
-**Repository:** https://github.com/omendi-atlan/integrity-check  
-**Project brief:** https://roadmap.sh/projects/file-integrity-checker
+[Repository](https://github.com/omendi-atlan/integrity-check) · [Project brief](https://roadmap.sh/projects/file-integrity-checker)
 
 </div>
 
-## ✦ What it does
+## What it does
 
-`integrity-check` records SHA-256 hashes for a file or directory tree, signs that
-record with HMAC-SHA256, and compares the filesystem against it later. One command
-reports what was **modified**, **added**, or **deleted**.
+A Python CLI that fingerprints files with **SHA-256**, protects the stored baseline with **HMAC-SHA256**, and checks later scans for changes.
+
+It reports files that are **modified, added, deleted or unchanged**. It accepts a single file or a directory tree.
+
+## How it works
 
 ```text
-init   ──▶  SHA-256 scan  ──▶  HMAC-sign  ──▶  baseline (0600)
-check  ──▶  verify HMAC   ──▶  rescan     ──▶  modified / added / deleted
+INIT  → Scan files → SHA-256 hashes → HMAC-authenticated baseline
+CHECK → Verify baseline → Re-scan → Report file differences
+UPDATE → Re-scan selected scope → Replace its baseline entries
 ```
 
-## ✦ The baseline vault
+## What it's good at
+
+- **Tamper detection:** identifies content changes, additions and deletions.
+- **Baseline protection:** detects unauthenticated edits to the stored JSON baseline.
+- **Lightweight scanning:** streams file content in 1 MiB chunks; no third-party dependencies.
+- **Safer file handling:** atomic baseline writes, owner-only `0600` permissions and no symlink following.
+- **Automation:** JSON output and consistent exit codes for scripts and scheduled checks.
+
+## What it's for
+
+Use it as a lightweight integrity check for:
+
+- Log files and security records.
+- Configuration files and deployment artifacts.
+- Files after backups, restores or migrations.
+- Scheduled checks in scripts or CI workflows.
+
+> **Security note:** This tool detects changes; it does not prevent them. Keep the HMAC key separate from the baseline. Anyone with both can create a valid replacement baseline.
+
+## Visual overview
 
 <div align="center">
   <a href="docs/assets/integrity-check-vault.jpg">
-    <img src="docs/assets/integrity-check-vault.jpg" alt="Baseline vault: SHA-256 file hashes signed with HMAC-SHA256 and stored with mode 0600" width="100%">
+    <img src="docs/assets/integrity-check-vault.jpg" alt="Integrity-check baseline and hash verification visual" width="88%">
   </a>
 </div>
 
-`init` records each file as a SHA-256 entry, signs the JSON payload with
-HMAC-SHA256, and writes it atomically with owner-only `0600` permissions. `check`
-authenticates the signature before comparing any file.
+The visuals are conceptual project artwork. The commands and implementation below describe the actual tool.
 
-## ✦ What it's good at
-
-- **Content-accurate detection** — compares hashes, so timestamp-only changes don't count.
-- **Tamper-evident baselines** — an edited or forged baseline fails closed with exit code `2`.
-- **Big trees, small footprint** — streams 1 MiB chunks, ships as one Python file, needs no packages.
-- **Safe I/O** — atomic baseline writes, owner-only `0600` permissions, no symlink following, and files that change mid-hash are rejected.
-- **Script-friendly** — `--json` output and predictable exit codes for cron, CI, and shell pipelines.
-
-## ✦ What it's for
-
-- Catching silent edits to logs, configs, or deployment artifacts.
-- Confirming a restore, migration, or deploy left files exactly as expected.
-- Adding a lightweight tripwire to scheduled jobs and existing scripts.
-
-> It detects tampering; it does not prevent it. Access control and a separately stored key are still on you.
-
-## ✦ Quick start
+## Quick start
 
 ```bash
 git clone https://github.com/omendi-atlan/integrity-check.git
 cd integrity-check
 
-# Generate a key and keep it outside the monitored tree
+# Generate a key; keep it outside the monitored directory
 export INTEGRITY_CHECK_HMAC_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 
 python integrity_check.py init ./logs
@@ -74,35 +74,27 @@ python integrity_check.py check ./logs/app.log
 python integrity_check.py update ./logs
 ```
 
-Use the same key for every command and store it in a secrets manager — not next to
-the baseline.
+Use the same key for every command. The key must contain at least 32 bytes.
 
-## ✦ Commands
+## Commands
 
-| Command | Action |
+| Command | Purpose |
 |---|---|
-| `init PATH` | Create or replace the baseline for a file or directory |
-| `check PATH` | Compare a path against the baseline |
-| `update PATH` | Accept the current state of a path |
+| `init PATH` | Create or re-initialize a baseline |
+| `check PATH` | Compare a file or directory with its baseline |
+| `update PATH` | Accept the current state for the selected scope |
 
-`--baseline PATH` sets the store location (default `.integrity-check-baseline.json`),
-`--exclude GLOB` skips paths (repeatable), and `--json` gives `check` machine-readable
-output.
+Options: `--baseline PATH` selects the baseline file, `--exclude GLOB` excludes matching paths, and `--json` emits machine-readable check results.
 
-**Exit codes:** `0` clean or success · `1` differences found · `2` bad arguments, key, I/O, or baseline.
+**Exit codes:** `0` clean/success · `1` differences found · `2` input, key, I/O or baseline error.
 
-## ✦ Security
+## Verify locally
 
-The HMAC key is the trust anchor. It must be at least 32 bytes and kept separate from
-the baseline; anyone holding both the key and the baseline can forge a valid one.
-Read the [security notes](docs/security.md) and [threat model](docs/threat-model.md).
-
-## ✦ Docs & tests
+```bash
+python -m compileall -q integrity_check.py tests
+python -m unittest discover -s tests -v
+```
 
 [Architecture](docs/architecture.md) · [Security notes](docs/security.md) · [Threat model](docs/threat-model.md) · [roadmap.sh project](https://roadmap.sh/projects/file-integrity-checker)
 
-```bash
-python -m unittest discover -s tests -v   # or: make test
-```
-
-<div align="center"><sub>Apache-2.0 · Python standard library only · public repository · ✦ ·</sub></div>
+<div align="center"><sub>Python standard library · Apache-2.0 · Y2K / industrial-retro visual identity</sub></div>
